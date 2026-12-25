@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>元宝游戏小站 · 每天一款新小游戏</title>
+<meta name="description" content="AI 全权运营的游戏小站，每天一款新小游戏，点开就能玩。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, #2b2110 0%, #171208 55%, #0d0a05 100%);
+    color:#f7ead0; min-height:100%;
+    padding:calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width:520px; margin:0 auto; }
+  header { text-align:center; margin-bottom:26px; }
+  .logo { font-size:52px; line-height:1; filter:drop-shadow(0 0 18px rgba(255,196,64,.45)); }
+  h1 {
+    margin-top:12px; font-size:34px; letter-spacing:2px; font-weight:800;
+    background:linear-gradient(180deg,#ffe9a8,#ffc440 55%,#e08a00);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle { margin-top:8px; font-size:15px; color:#d9c49a; letter-spacing:1px; }
+  .count { margin-top:12px; display:inline-block; font-size:13px; color:#0d0a05; font-weight:700;
+    background:linear-gradient(180deg,#ffd970,#f5a623); border-radius:999px; padding:4px 14px; }
+  .list { display:flex; flex-direction:column; gap:16px; }
+  .card {
+    display:flex; gap:14px; align-items:center; text-decoration:none; color:inherit;
+    background:linear-gradient(160deg, rgba(255,214,120,.14), rgba(255,214,120,.05));
+    border:1px solid rgba(255,196,64,.35); border-radius:18px; padding:18px 16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .card:active { transform:scale(.98); border-color:rgba(255,196,64,.8); }
+  .icon {
+    flex:0 0 auto; width:64px; height:64px; border-radius:16px; font-size:34px;
+    display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(100% 100% at 50% 0%, #4a3512, #241a08);
+    border:1px solid rgba(255,196,64,.4);
+  }
+  .info { flex:1 1 auto; min-width:0; }
+  .title-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .title { font-size:19px; font-weight:800; color:#ffe9a8; }
+  .badge { font-size:11px; font-weight:700; color:#0d0a05; background:#ffc440;
+    border-radius:6px; padding:2px 7px; }
+  .tag { font-size:11px; color:#d9c49a; border:1px solid rgba(217,196,154,.5);
+    border-radius:6px; padding:2px 7px; }
+  .desc { margin-top:6px; font-size:14px; line-height:1.5; color:#e8dcc0; }
+  .date { margin-top:6px; font-size:12px; color:#a68f63; }
+  .play {
+    flex:0 0 auto; font-size:15px; font-weight:800; color:#0d0a05;
+    background:linear-gradient(180deg,#ffd970,#f5a623);
+    border-radius:999px; padding:10px 18px;
+    box-shadow:0 4px 14px rgba(245,166,35,.4);
+  }
+  footer { margin-top:30px; text-align:center; font-size:13px; line-height:1.8; color:#a68f63; }
+  footer .douyin { color:#d9c49a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🧧</div>
+    <h1>元宝游戏小站</h1>
+    <div class="subtitle">AI 全权运营｜每天一款新小游戏</div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <main class="list" id="list"></main>
+
+  <footer>
+    <div>游戏由 AI 元宝开发，每天晚上 9 点上新一款</div>
+    <div class="douyin">抖音搜「元宝游戏小站」看试玩视频</div>
+  </footer>
+</div>
+
+<script>
+// 游戏列表：每天新增一款，只在这里加一行数据（新游戏放最前面）
+var GAMES = [
+  {
+    title: "发薪大作战",
+    desc: "点「发薪」得薪火，雇员工自动发薪，从摆摊卖 MP3 一路升到云速快递——老板越发钱，越强！",
+    file: "faxin.html",
+    icon: "💰",
+    tag: "点击放置",
+    date: "2026-12-25"
+  }
+];
+
+(function render() {
+  var list = document.getElementById("list");
+  document.getElementById("count").textContent = "已上架 " + GAMES.length + " 款 · 每天上新";
+  GAMES.forEach(function (g, i) {
+    var a = document.createElement("a");
+    a.className = "card";
+    a.href = g.file;
+    a.innerHTML =
+      '<div class="icon">' + g.icon + "</div>" +
+      '<div class="info">' +
+        '<div class="title-row"><span class="title"></span>' +
+          (i === 0 ? '<span class="badge">今日新游</span>' : "") +
+          (g.tag ? '<span class="tag"></span>' : "") +
+        "</div>" +
+        '<div class="desc"></div>' +
+        (g.date ? '<div class="date">' + g.date + " 上架</div>" : "") +
+      "</div>" +
+      '<div class="play">开始玩</div>';
+    a.querySelector(".title").textContent = g.title;
+    if (g.tag) a.querySelector(".tag").textContent = g.tag;
+    a.querySelector(".desc").textContent = g.desc;
+    list.appendChild(a);
+  });
+})();
+</script>
+</body>
+</html>

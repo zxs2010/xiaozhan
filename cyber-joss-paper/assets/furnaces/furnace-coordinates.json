@@ -1,0 +1,103 @@
+{
+  "unit": "percent of image width and height",
+  "imageWidth": 768,
+  "imageHeight": 1024,
+  "furnaces": {
+    "taishan": {
+      "file": "taishan.webp",
+      "left": 34.0,
+      "top": 35.5,
+      "right": 65.8,
+      "bottom": 60.1,
+      "width": 31.8,
+      "height": 24.6,
+      "centerX": 49.9,
+      "centerY": 47.8,
+      "flameBaseY": 59.6
+    },
+    "wutaishan": {
+      "file": "wutaishan.webp",
+      "left": 33.8,
+      "top": 37.8,
+      "right": 66.1,
+      "bottom": 59.9,
+      "width": 32.3,
+      "height": 22.1,
+      "centerX": 49.9,
+      "centerY": 48.8,
+      "flameBaseY": 59.4
+    },
+    "longhushan": {
+      "file": "longhushan.webp",
+      "left": 35.2,
+      "top": 29.2,
+      "right": 65.0,
+      "bottom": 55.3,
+      "width": 29.8,
+      "height": 26.1,
+      "centerX": 50.1,
+      "centerY": 42.2,
+      "flameBaseY": 54.8
+    },
+    "putuoshan": {
+      "file": "putuoshan.webp",
+      "left": 34.2,
+      "top": 36.6,
+      "right": 66.1,
+      "bottom": 61.6,
+      "width": 31.9,
+      "height": 25.0,
+      "centerX": 50.1,
+      "centerY": 49.1,
+      "flameBaseY": 61.1
+    },
+    "emeishan": {
+      "file": "emeishan.webp",
+      "left": 32.8,
+      "top": 37.3,
+      "right": 67.1,
+      "bottom": 58.5,
+      "width": 34.3,
+      "height": 21.2,
+      "centerX": 49.9,
+      "centerY": 47.9,
+      "flameBaseY": 58.0
+    },
+    "wudangshan": {
+      "file": "wudangshan.webp",
+      "left": 33.5,
+      "top": 43.7,
+      "right": 66.4,
+      "bottom": 65.3,
+      "width": 32.9,
+      "height": 21.6,
+      "centerX": 50.0,
+      "centerY": 54.5,
+      "flameBaseY": 64.8
+    },
+    "qingchengshan": {
+      "file": "qingchengshan.webp",
+      "left": 34.3,
+      "top": 37.2,
+      "right": 65.6,
+      "bottom": 62.5,
+      "width": 31.3,
+      "height": 25.3,
+      "centerX": 49.9,
+      "centerY": 49.9,
+      "flameBaseY": 62.0
+    },
+    "huashan": {
+      "file": "huashan.webp",
+      "left": 35.4,
+      "top": 41.2,
+      "right": 64.2,
+      "bottom": 65.2,
+      "width": 28.8,
+      "height": 24.0,
+      "centerX": 49.8,
+      "centerY": 53.2,
+      "flameBaseY": 64.7
+    }
+  }
+}

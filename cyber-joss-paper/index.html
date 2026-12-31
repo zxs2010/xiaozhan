@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0806" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>赛博烧金纸 · 无烟小金炉</title>
+    <link rel="stylesheet" href="./css/app.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140e0b'/%3E%3Cpath d='M18 46V28a14 14 0 0 1 28 0v18' fill='none' stroke='%23e8c48c' stroke-width='3'/%3E%3Cpath d='M26 44c2-8 4-12 6-16 2 4 4 8 6 16' fill='%23ff9a3c'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="无烟小金炉"></canvas>
+      <div class="grain" id="grain" aria-hidden="true"></div>
+      <div class="wordmark">无烟小金炉</div>
+      <p class="hint" id="hint">上滑金纸，送入炉中</p>
+
+      <div class="hud">
+        <button class="pill" id="openDrawer" type="button" aria-haspopup="dialog">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="label" id="pillLabel">烧给 平安</span>
+          <span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="hud-actions">
+          <button class="icon-btn" id="muteBtn" type="button" aria-label="关闭音效">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10v4h3l4 3V7L7 10H4z" />
+              <path d="M16 9.5a4 4 0 0 1 0 5" />
+              <path d="M18.2 7.2a7 7 0 0 1 0 9.6" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="albumBtn" type="button" aria-label="福卡与功德图鉴">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="4" width="12" height="16" rx="2" />
+              <path d="M9 9h6M9 13h6M9 17h3" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="说明">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M9.6 9.4a2.4 2.4 0 1 1 3.3 2.2c-.7.4-1.1.9-1.1 1.8" />
+              <path d="M12 16.6h.01" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="scrim" id="scrim"></div>
+
+      <section class="drawer" id="drawer" role="dialog" aria-label="切换祈福主题、名山香炉与金纸" aria-hidden="true">
+        <div class="handle" aria-hidden="true"></div>
+        <div class="tabs" id="tabs">
+          <button type="button" data-tab="theme" class="active">祈福主题</button>
+          <button type="button" data-tab="furnace">名山香炉</button>
+          <button type="button" data-tab="paper">金纸样式</button>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+      </section>
+
+      <section class="sheet" id="album" role="dialog" aria-label="福卡与功德图鉴" aria-hidden="true"></section>
+      <section class="sheet" id="help" role="dialog" aria-label="说明" aria-hidden="true"></section>
+
+      <section class="endcard" id="endcard" role="dialog" aria-label="这叠烧完了" aria-hidden="true"></section>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

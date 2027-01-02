@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ff6a5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💸%3C/text%3E%3C/svg%3E">
+<title>100块撑几天？</title>
+<meta name="description" content="100 块撑 5 天，每天一道消费抉择加一次随机事件，同种子和好友公平比拼。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(165deg,#ff5f6d 0%,#ff8a5c 42%,#ffc371 100%) fixed;
+    color:#2a1a12; min-height:100dvh; overflow-x:hidden;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.22) 0 46px, transparent 47px),
+      radial-gradient(circle at 92% 8%, rgba(255,255,255,.16) 0 70px, transparent 71px),
+      radial-gradient(circle at 85% 78%, rgba(255,255,255,.14) 0 90px, transparent 91px);
+  }
+  button { font-family:inherit; border:none; cursor:pointer; color:inherit; background:none; }
+  .app {
+    position:relative; z-index:1; max-width:480px; margin:0 auto; min-height:100dvh;
+    display:flex; flex-direction:column; gap:10px;
+    padding:calc(8px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* ===== 顶栏 ===== */
+  .topbar { display:flex; align-items:center; gap:8px; height:36px; }
+  .back, .sound {
+    flex:0 0 auto; height:34px; border-radius:999px; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.26); color:#fff; font-size:13px; font-weight:800; text-decoration:none;
+    border:1px solid rgba(255,255,255,.45);
+  }
+  .back { padding:0 11px; }
+  .sound { width:40px; }
+  .sound svg { width:20px; height:20px; }
+  .sound.off { background:rgba(42,26,18,.28); }
+  .tagline {
+    flex:1 1 auto; min-width:0; text-align:center; color:rgba(255,255,255,.95); font-size:13px; font-weight:800;
+    letter-spacing:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .hero {
+    text-align:center; color:#fff; font-size:46px; font-weight:900; line-height:1.1; letter-spacing:1px;
+    white-space:nowrap; margin:-2px 0 2px;
+    text-shadow:0 3px 0 #d8394f, 0 6px 0 rgba(150,30,40,.35), 0 10px 24px rgba(120,20,20,.3);
+    animation:heroIn .5s cubic-bezier(.2,.9,.3,1.4);
+  }
+  .hero b { color:#fff36b; }
+  @keyframes heroIn { from { opacity:0; transform:scale(.8) rotate(-3deg); } to { opacity:1; transform:none; } }
+
+  /* ===== 余额卡 ===== */
+  .wallet {
+    position:relative; background:#fff; border-radius:22px; padding:12px 16px 12px;
+    box-shadow:0 10px 0 rgba(180,60,40,.18), 0 14px 30px rgba(120,30,20,.18);
+  }
+  .wallet-row { display:flex; align-items:center; justify-content:space-between; }
+  .wallet-label { font-size:13px; font-weight:800; color:#8a6a58; letter-spacing:1px; }
+  .day-pill {
+    font-size:12px; font-weight:900; color:#fff; background:linear-gradient(180deg,#ff7a59,#ff4d6d);
+    padding:4px 10px; border-radius:999px; box-shadow:0 3px 0 #c8324b;
+  }
+  .amount {
+    display:flex; align-items:baseline; gap:2px; margin-top:2px; line-height:1;
+    font-size:40px; font-weight:900; color:#2a1a12; font-variant-numeric:tabular-nums; letter-spacing:-1px;
+    transition:color .25s ease;
+  }
+  .amount small { font-size:26px; font-weight:900; margin-right:2px; }
+  .amount.down { color:#ff3b5c; animation:shake .35s ease; }
+  .amount.up { color:#13b36b; animation:pop .35s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.08)} 100%{transform:scale(1)} }
+  .bar { position:relative; height:12px; border-radius:999px; background:#fde9df; margin-top:10px; overflow:hidden; }
+  .bar-fill {
+    height:100%; width:100%; border-radius:999px;
+    background:linear-gradient(90deg,#13c27a,#7bdc5a); transition:width .6s cubic-bezier(.2,.8,.2,1), background .3s;
+  }
+  .bar-fill.mid { background:linear-gradient(90deg,#ffb020,#ffd34d); }
+  .bar-fill.low { background:linear-gradient(90deg,#ff3b5c,#ff7a59); animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.55; } }
+  .days { display:flex; gap:5px; margin-top:8px; }
+  .days span {
+    flex:1; height:22px; border-radius:8px; font-size:11px; font-weight:900; color:#c2a595;
+    background:#fdf1ea; display:flex; align-items:center; justify-content:center;
+  }
+  .days span.done { background:#ffe1d6; color:#ff6a4d; }
+  .days span.on { background:linear-gradient(180deg,#ff7a59,#ff4d6d); color:#fff; }
+  .days span.dead { background:#3a2a22; color:#fff; }
+  .seed-row { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; color:#8a6a58; }
+  .seed-code {
+    font-weight:900; color:#2a1a12; background:#fff3c4; border:1px dashed #f0b400; padding:2px 7px; border-radius:7px;
+    font-variant-numeric:tabular-nums; letter-spacing:.5px;
+  }
+  .seed-new {
+    margin-left:auto; font-size:12px; font-weight:800; color:#ff4d6d; padding:4px 9px;
+    border-radius:999px; background:#fff0f2; border:1px solid #ffc7d1;
+  }
+  .float {
+    position:absolute; right:18px; top:52px; pointer-events:none; font-size:26px; font-weight:900;
+    white-space:nowrap; text-shadow:0 2px 0 #fff, 0 4px 12px rgba(0,0,0,.15);
+    animation:floatUp 1.2s ease-out forwards; z-index:5;
+  }
+  .float.neg { color:#ff3b5c; } .float.pos { color:#13b36b; }
+  @keyframes floatUp {
+    0% { opacity:0; transform:translateY(10px) scale(.7); }
+    15% { opacity:1; transform:translateY(-4px) scale(1.15); }
+    100% { opacity:0; transform:translateY(-58px) scale(1); }
+  }
+
+  /* ===== 场景卡 ===== */
+  .scene {
+    flex:0 0 auto; background:#fff; border-radius:22px; padding:12px 14px 14px;
+    box-shadow:0 10px 0 rgba(180,60,40,.18), 0 14px 30px rgba(120,30,20,.18);
+    animation:sceneIn .35s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes sceneIn { from { opacity:0; transform:translateY(16px) scale(.97); } to { opacity:1; transform:none; } }
+  .scene-head { display:flex; align-items:center; gap:10px; }
+  .scene-emoji {
+    flex:0 0 auto; width:50px; height:50px; border-radius:16px; font-size:30px;
+    display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,#fff3c4,#ffe0b8);
+  }
+  .scene-tag { font-size:11px; font-weight:900; color:#ff6a4d; letter-spacing:1px; }
+  .scene-q { font-size:21px; font-weight:900; line-height:1.2; margin-top:1px; }
+  .scene-sub { font-size:12.5px; color:#8a6a58; margin:7px 0 10px; line-height:1.4; }
+  .opts { display:flex; flex-direction:column; gap:9px; }
+  .opt {
+    position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:60px; text-align:left;
+    padding:8px 12px 8px 8px; border-radius:16px; background:#fff8f3; border:2px solid #ffe1d2;
+    box-shadow:0 4px 0 #ffd2bd; transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .opt:active { transform:translateY(3px); box-shadow:0 1px 0 #ffd2bd; }
+  .opt:disabled { opacity:.55; }
+  .opt.picked { border-color:#ff4d6d; background:#fff0f2; opacity:1; }
+  .opt-ico { flex:0 0 auto; width:42px; height:42px; border-radius:12px; font-size:24px; display:flex; align-items:center; justify-content:center; }
+  .opt[data-s="t"] .opt-ico { background:#dcf7e8; }
+  .opt[data-s="b"] .opt-ico { background:#dfeeff; }
+  .opt[data-s="x"] .opt-ico { background:#ffe0ef; }
+  .opt-main { flex:1 1 auto; min-width:0; }
+  .opt-name { font-size:15.5px; font-weight:900; line-height:1.25; }
+  .opt-style { display:inline-block; margin-top:3px; font-size:11px; font-weight:800; padding:1px 7px; border-radius:6px; }
+  .opt[data-s="t"] .opt-style { color:#0f9d5a; background:#e6f8ef; }
+  .opt[data-s="b"] .opt-style { color:#2f76d8; background:#e8f1ff; }
+  .opt[data-s="x"] .opt-style { color:#e0368a; background:#ffe8f3; }
+  .opt-warn { margin-left:4px; font-size:11px; font-weight:800; color:#ff3b5c; }
+  .opt-price { flex:0 0 auto; font-size:19px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .opt-price.free { color:#13b36b; }
+  .hint { text-align:center; font-size:12px; color:rgba(255,255,255,.92); line-height:1.5; text-shadow:0 1px 2px rgba(150,40,30,.35); }
+
+  /* ===== 结算浮层（每天） ===== */
+  .mask {
+    position:fixed; inset:0; z-index:20; background:rgba(42,20,12,.45); display:none;
+    align-items:flex-end; justify-content:center;
+  }
+  .mask.show { display:flex; animation:fade .2s ease; }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .sheet {
+    width:100%; max-width:480px; background:#fff; border-radius:26px 26px 0 0;
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    animation:sheetUp .32s cubic-bezier(.2,.9,.3,1.1);
+  }
+  @keyframes sheetUp { from { transform:translateY(100%); } to { transform:none; } }
+  .sheet-title { font-size:13px; font-weight:900; color:#ff6a4d; letter-spacing:1px; }
+  .line { display:flex; align-items:center; gap:10px; margin-top:10px; padding:10px 12px; border-radius:16px; background:#fff8f3; }
+  .line .ico { font-size:28px; flex:0 0 auto; }
+  .line .txt { flex:1 1 auto; min-width:0; }
+  .line .t1 { font-size:15px; font-weight:900; }
+  .line .t2 { font-size:12.5px; color:#8a6a58; margin-top:2px; line-height:1.4; }
+  .line .amt { flex:0 0 auto; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .neg-t { color:#ff3b5c; } .pos-t { color:#13b36b; } .zero-t { color:#8a6a58; }
+  .line.event { background:#f2f6ff; border:2px dashed #b9cdf5; animation:eventIn .45s .25s both cubic-bezier(.2,.9,.3,1.3); }
+  .line.event.good { background:#ebfbf2; border-color:#9fe3bf; }
+  .line.event.bad { background:#fff0f2; border-color:#ffb9c6; }
+  @keyframes eventIn { from { opacity:0; transform:scale(.85) rotate(-2deg); } to { opacity:1; transform:none; } }
+  .ev-label { display:inline-block; font-size:10.5px; font-weight:900; color:#fff; background:#5b7cfa; border-radius:5px; padding:1px 6px; margin-bottom:3px; }
+  .good .ev-label { background:#13b36b; } .bad .ev-label { background:#ff3b5c; }
+  .sheet-balance { display:flex; justify-content:space-between; align-items:baseline; margin-top:12px; font-size:14px; font-weight:800; color:#8a6a58; }
+  .sheet-balance b { font-size:24px; color:#2a1a12; font-variant-numeric:tabular-nums; }
+  .big-btn {
+    position:relative; overflow:hidden; display:block; width:100%; margin-top:12px; height:52px; border-radius:16px;
+    font-size:17px; font-weight:900; color:#fff; background:linear-gradient(180deg,#ff7a59,#ff4d6d); box-shadow:0 5px 0 #c8324b;
+  }
+  .big-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #c8324b; }
+  .big-btn.dark { background:linear-gradient(180deg,#4a3a32,#2a1a12); box-shadow:0 5px 0 #000; }
+  .big-btn .auto { position:absolute; left:0; bottom:0; height:4px; width:0; background:rgba(255,255,255,.7); }
+  .big-btn .auto.run { animation:autoBar linear forwards; }
+  @keyframes autoBar { from { width:0; } to { width:100%; } }
+
+  /* ===== 战绩页 ===== */
+  .result {
+    position:fixed; inset:0; z-index:30; display:none; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:linear-gradient(165deg,#ff5f6d 0%,#ff8a5c 42%,#ffc371 100%);
+    padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+  }
+  .result.show { display:block; animation:fade .25s ease; }
+  .result-inner { max-width:440px; margin:0 auto; }
+  .card {
+    position:relative; background:#fff; border-radius:26px; overflow:hidden;
+    box-shadow:0 12px 0 rgba(150,40,30,.2), 0 18px 40px rgba(100,20,10,.25);
+    animation:cardIn .5s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes cardIn { from { opacity:0; transform:translateY(30px) scale(.94); } to { opacity:1; transform:none; } }
+  .card-top {
+    position:relative; padding:14px 16px 16px; color:#fff; text-align:center;
+    background:linear-gradient(160deg,#2a1a12,#5a2e22);
+  }
+  .card-top.win { background:linear-gradient(160deg,#ff4d6d,#ff8a3d); }
+  .card-brand { font-size:12px; font-weight:800; letter-spacing:2px; opacity:.85; }
+  .badge { display:block; width:96px; height:96px; margin:8px auto 4px; }
+  .persona { font-size:26px; font-weight:900; letter-spacing:1px; text-shadow:0 2px 0 rgba(0,0,0,.2); }
+  .quip { font-size:13.5px; margin-top:4px; opacity:.95; line-height:1.45; }
+  .stats { display:flex; gap:10px; padding:14px 14px 4px; }
+  .stat { flex:1; border-radius:16px; padding:10px 8px; text-align:center; background:#fff8f3; border:2px solid #ffe1d2; }
+  .stat .k { font-size:12px; font-weight:800; color:#8a6a58; }
+  .stat .v { font-size:26px; font-weight:900; margin-top:2px; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .stat .v.dead { color:#ff3b5c; } .stat .v.alive { color:#13b36b; }
+  .trail { padding:8px 14px 4px; }
+  .trail-title { font-size:12px; font-weight:900; color:#ff6a4d; letter-spacing:1px; margin-bottom:5px; }
+  .trow { display:flex; align-items:center; gap:7px; padding:6px 0; border-top:1px dashed #f3dccf; font-size:12.5px; }
+  .trow:first-of-type { border-top:none; }
+  .trow .d { flex:0 0 auto; width:26px; font-weight:900; color:#ff6a4d; }
+  .trow .c { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .trow .m { flex:0 0 auto; font-weight:900; font-variant-numeric:tabular-nums; }
+  .trow .bal { flex:0 0 auto; width:54px; text-align:right; font-weight:900; font-variant-numeric:tabular-nums; }
+  .trow.skip { color:#c2a595; }
+  .card-seed {
+    margin:8px 14px 14px; padding:9px 12px; border-radius:14px; background:#fff3c4; border:2px dashed #f0b400;
+    display:flex; align-items:center; gap:8px; font-size:12px; color:#7a5a00; font-weight:700;
+  }
+  .card-seed .sk { flex:0 0 auto; display:flex; flex-direction:column; white-space:nowrap; line-height:1.2; }
+  .card-seed b { font-size:18px; color:#2a1a12; letter-spacing:.5px; }
+  .card-seed span { flex:1 1 auto; min-width:0; text-align:right; line-height:1.35; }
+  .actions { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+  .actions .row { display:flex; gap:10px; }
+  .actions .row .big-btn { margin-top:0; font-size:15px; }
+  .btn-white { color:#ff4d6d; background:#fff; box-shadow:0 5px 0 rgba(150,40,30,.28); }
+  .btn-white:active { box-shadow:0 2px 0 rgba(150,40,30,.28); }
+  .result-foot { text-align:center; margin-top:14px; font-size:12px; color:rgba(255,255,255,.92); }
+  .result-foot a { color:#fff; font-weight:800; }
+
+  .toast {
+    position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); z-index:50; transform:translateX(-50%);
+    background:rgba(42,26,18,.92); color:#fff; font-size:14px; font-weight:700; padding:10px 16px; border-radius:999px;
+    white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .2s ease;
+  }
+  .toast.show { opacity:1; }
+
+  @media (max-height:700px) {
+    .amount { font-size:36px; }
+    .hero { font-size:42px; }
+    .scene-q { font-size:19px; }
+    .opt { min-height:56px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <a class="back" href="index.html">‹ 小站</a>
+    <div class="tagline">你能撑到第几天？</div>
+    <button class="sound" id="soundBtn" aria-label="声音开关"></button>
+  </div>
+  <h1 class="hero"><b>100块</b>撑几天？</h1>
+
+  <section class="wallet" id="wallet">
+    <div class="wallet-row">
+      <span class="wallet-label">剩余</span>
+      <span class="day-pill" id="dayPill">第 1/5 天</span>
+    </div>
+    <div class="amount" id="amount"><small>¥</small><span id="amountNum">100</span></div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="days" id="days"></div>
+    <div class="seed-row">
+      🎯 挑战种子 <span class="seed-code" id="seedCode"></span>
+      <button class="seed-new" id="seedNew">🎲 随机新种子</button>
+    </div>
+  </section>
+
+  <section class="scene" id="scene"></section>
+
+  <div class="hint">同一种子，题目和随机事件完全一样 · 和好友比比谁更会过日子</div>
+</div>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+
+<div class="result" id="result"><div class="result-inner" id="resultInner"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 题库 ================= */
+// p 单位是分；s：t 省钱 / b 正常 / x 上头
+var SCENES = [
+  { e:"🍜", tag:"干饭", q:"今天吃什么？", sub:"肚子咕咕叫，钱包也在叫。", o:[
+    { e:"🍜", n:"泡面加根肠", p:450, s:"t", r:"吸溜一口，省钱的味道。" },
+    { e:"🍱", n:"食堂两荤一素", p:1600, s:"b", r:"吃饱吃好，打工人的标准答案。" },
+    { e:"🍲", n:"和朋友涮火锅", p:6800, s:"x", r:"毛肚七上八下，钱包直线下滑。" } ] },
+  { e:"☕", tag:"续命", q:"困成狗，来杯续命水？", sub:"眼皮在打架，老板在看你。", o:[
+    { e:"🚰", n:"自带白开水", p:0, s:"t", r:"多喝热水，包治百病。" },
+    { e:"🥤", n:"便利店速溶咖啡", p:650, s:"b", r:"苦是苦了点，但能撑到中午。" },
+    { e:"☕", n:"网红燕麦拿铁", p:3200, s:"x", r:"拍照发圈比喝还重要。" } ] },
+  { e:"🚇", tag:"出行", q:"要迟到了！怎么去？", sub:"打卡机还有 15 分钟关门。", o:[
+    { e:"🚲", n:"共享单车狂蹬", p:150, s:"t", r:"腿是自己的，钱也是。" },
+    { e:"🚇", n:"挤早高峰地铁", p:400, s:"b", r:"被挤成照片，但准时到了。" },
+    { e:"🚕", n:"直接打车", p:3800, s:"x", r:"师傅开得稳，你心在滴血。" } ] },
+  { e:"🧋", tag:"社交", q:"同事拼单奶茶，跟不跟？", sub:"群里已经接龙到第 8 个了。", o:[
+    { e:"🙅", n:"婉拒：我在减肥", p:0, s:"t", r:"减的不是肥，是开支。" },
+    { e:"🍵", n:"小杯无糖纯茶", p:900, s:"b", r:"合群且健康，满分操作。" },
+    { e:"🧋", n:"顶配芋泥波波全加料", p:2600, s:"x", r:"快乐是真的，热量也是。" } ] },
+  { e:"🎬", tag:"周末", q:"周末怎么过？", sub:"难得休息，总得干点啥。", o:[
+    { e:"🛋️", n:"宅家刷剧", p:0, s:"t", r:"沙发：你终于来了。" },
+    { e:"🌳", n:"公园散步 + 烤肠", p:500, s:"b", r:"阳光、微风、一根烤肠。" },
+    { e:"🍿", n:"IMAX + 爆米花套餐", p:7900, s:"x", r:"特效很炸，余额更炸。" } ] },
+  { e:"📱", tag:"意外", q:"手机屏幕摔裂了一角", sub:"还能用，就是有点扎手。", o:[
+    { e:"🙈", n:"假装没看见", p:0, s:"t", r:"裂痕也是一种设计感。" },
+    { e:"🛡️", n:"贴张钢化膜盖住", p:990, s:"b", r:"眼不见为净，手也不扎了。" },
+    { e:"🔧", n:"官方售后换原装屏", p:8800, s:"x", r:"焕然一新，钱包一清。" } ] },
+  { e:"🎁", tag:"人情", q:"好朋友今天过生日", sub:"礼轻情意重……吧？", o:[
+    { e:"✉️", n:"手写一张贺卡", p:200, s:"t", r:"字丑但心诚。" },
+    { e:"💐", n:"送一束小花", p:2500, s:"b", r:"拍照好看，朋友很开心。" },
+    { e:"🎁", n:"限量盲盒整套端", p:6600, s:"x", r:"朋友尖叫，你默默算账。" } ] },
+  { e:"🛒", tag:"剁手", q:"直播间倒数 3、2、1！", sub:"「家人们，最后 100 单！」", o:[
+    { e:"👋", n:"手指一划走人", p:0, s:"t", r:"主播喊破喉咙也没用。" },
+    { e:"🧻", n:"抢 9.9 包邮纸巾", p:990, s:"b", r:"囤货使人安心。" },
+    { e:"💆", n:"下单同款按摩仪", p:5900, s:"x", r:"家人们都买了，我也是家人。" } ] },
+  { e:"🌧️", tag:"天气", q:"出门发现下大雨了", sub:"天气预报说好的晴天呢？", o:[
+    { e:"🏃", n:"顶着包冲过去", p:0, s:"t", r:"淋成落汤鸡，但很有型。" },
+    { e:"☂️", n:"便利店买把伞", p:1500, s:"b", r:"家里第 7 把伞喜加一。" },
+    { e:"🚕", n:"叫专车门口接", p:2600, s:"x", r:"全程没沾一滴雨，也没剩几块钱。" } ] },
+  { e:"🏋️", tag:"推销", q:"健身房小哥拦住了你", sub:"「哥/姐，看你骨骼惊奇！」", o:[
+    { e:"🏃", n:"谢谢，我楼下跑步", p:0, s:"t", r:"免费的操场最香。" },
+    { e:"🤸", n:"来节体验课", p:1990, s:"b", r:"练完腿软，但很充实。" },
+    { e:"💳", n:"当场交年卡定金", p:8800, s:"x", r:"去的次数决定了它有多贵。" } ] },
+  { e:"🍉", tag:"夜宵", q:"深夜嘴馋了", sub:"外卖软件的红点在召唤你。", o:[
+    { e:"💧", n:"喝口水早点睡", p:0, s:"t", r:"睡着了就不饿了。" },
+    { e:"🍉", n:"楼下买半个西瓜", p:800, s:"b", r:"勺子挖中间那口最甜。" },
+    { e:"🍢", n:"烧烤外卖全家桶", p:4800, s:"x", r:"撸串一时爽，钱包火葬场。" } ] },
+  { e:"💇", tag:"形象", q:"头发乱成鸡窝了", sub:"明天还要见重要的人。", o:[
+    { e:"✂️", n:"自己剪刘海", p:0, s:"t", r:"剪歪了就说是潮流。" },
+    { e:"💈", n:"社区十元快剪", p:1500, s:"b", r:"十分钟搞定，清爽利落。" },
+    { e:"💇", n:"网红沙龙 Tony 老师", p:8800, s:"x", r:"「办张卡打八折哦」" } ] },
+  { e:"🎮", tag:"娱乐", q:"新游戏上架了！", sub:"朋友都在群里晒截图。", o:[
+    { e:"📺", n:"看主播玩", p:0, s:"t", r:"云玩家也是玩家。" },
+    { e:"🎫", n:"买个小月卡", p:1200, s:"b", r:"每天签到，细水长流。" },
+    { e:"💎", n:"首充豪华礼包", p:6480, s:"x", r:"抽卡一时爽，一直抽一直爽。" } ] },
+  { e:"👕", tag:"穿搭", q:"衣服好像穿不下了", sub:"是衣服缩水了，一定是。", o:[
+    { e:"🧺", n:"翻出去年的旧衣服", p:0, s:"t", r:"经典款永不过时。" },
+    { e:"♻️", n:"二手平台捡漏", p:1800, s:"b", r:"九成新，吊牌都还在。" },
+    { e:"🛍️", n:"商场当季新款", p:7900, s:"x", r:"试衣镜里的你闪闪发光。" } ] },
+  { e:"🐱", tag:"偶遇", q:"路边小猫冲你喵喵叫", sub:"它的眼睛里有星星。", o:[
+    { e:"🤚", n:"蹲下摸一摸", p:0, s:"t", r:"猫：就这？" },
+    { e:"🐟", n:"买根猫条喂它", p:350, s:"b", r:"它蹭了蹭你的手。" },
+    { e:"🏠", n:"带回家置办全套", p:7200, s:"x", r:"从此你有了主子。" } ] },
+  { e:"🎤", tag:"团建", q:"下班同事喊你去 KTV", sub:"「不去就是不给面子！」", o:[
+    { e:"💻", n:"借口要加班", p:0, s:"t", r:"真的在加班，加的是省钱班。" },
+    { e:"🥤", n:"去坐坐只喝饮料", p:1200, s:"b", r:"负责鼓掌和点歌。" },
+    { e:"🎤", n:"包场当麦霸", p:5800, s:"x", r:"一首《死了都要爱》送给余额。" } ] }
+];
+
+// a：金额（分，正为回血）；by：按当天选择风格改写结果
+var EVENTS_GOOD = [
+  { e:"🧧", t:"妈妈发来红包", d:"「多吃点，别饿着。」", a:2000 },
+  { e:"👖", t:"洗衣服摸出一张钞票", d:"上个月的自己，谢谢你。", a:1000 },
+  { e:"📚", t:"闲鱼卖掉了旧书", d:"知识终于变现了。", a:1800 },
+  { e:"🍱", t:"同事请客吃饭", d:"省下一顿，感恩老铁。", a:1200 },
+  { e:"⭐", t:"老板发了全勤奖", d:"原来打卡真的有用。", a:1500 },
+  { e:"🎫", t:"刮刮乐中了小奖", d:"运气不多，够买俩包子。", a:500 },
+  { e:"🪙", t:"路边捡到一枚硬币", d:"一块钱也是爱。", a:100 },
+  { e:"🎰", t:"商场消费抽奖", d:"今天没消费，只拿到了安慰奖。", a:300,
+    by:{ x:{ a:3000, d:"消费满额抽中返现 ¥30，上头也有回报！" } } },
+  { e:"💪", t:"省钱挑战打卡奖励", d:"记账 App 奖励了你。", a:600,
+    by:{ t:{ a:1500, d:"今天一分钱都没乱花，记账 App 奖励 ¥15！" } } }
+];
+var EVENTS_BAD = [
+  { e:"🩹", t:"脚趾踢到桌角", d:"买了创可贴，疼的是钱包。", a:-600 },
+  { e:"📵", t:"忘关会员自动续费", d:"那个 App 你已经半年没打开了。", a:-2500 },
+  { e:"🤧", t:"吹风感冒了", d:"药店小票长得吓人。", a:-1800 },
+  { e:"💡", t:"水电费到期", d:"生活不只是眼前的火锅。", a:-2200 },
+  { e:"🎂", t:"同事凑份子", d:"领导的生日，你的负担。", a:-2000 },
+  { e:"🚲", t:"单车忘了锁", d:"多扣了一小时的钱。", a:-450 },
+  { e:"😵", t:"低血糖眼前一黑", d:"今天吃得不错，扛过去了。", a:0,
+    by:{ t:{ a:-1200, d:"省过头了，被迫买葡萄糖和面包。" } } },
+  { e:"🤢", t:"吃撑了肠胃抗议", d:"今天很克制，什么事都没有。", a:0,
+    by:{ x:{ a:-1500, d:"上头的代价：健胃消食片走起。" } } }
+];
+
+var PERSONAS = {
+  flash:  { e:"⚡", n:"光速破产艺术家", q:"钱包还没捂热，人已经先走一步。" },
+  moon:   { e:"🎆", n:"及时行乐月光侠", q:"钱是花完了，但快乐是真的。" },
+  rope:   { e:"🤹", n:"极限走钢丝大师", q:"余额见底却稳稳落地，心脏比钱包还强。" },
+  lucky:  { e:"🐟", n:"天选锦鲤", q:"钱不是省出来的，是天上掉下来的。" },
+  enjoy:  { e:"🍾", n:"精致快乐享受家", q:"该花花该省省，但主要是花花。" },
+  rooster:{ e:"🐔", n:"铁公鸡本鸡", q:"一毛不拔，这 100 块能原封不动传给下一代。" },
+  master: { e:"🧮", n:"精打细算理财王", q:"每一分钱都有自己的 KPI。" },
+  zen:    { e:"⚖️", n:"人间清醒中庸侠", q:"不抠门也不上头，活成了理财课范本。" }
+};
+
+var DAYS = 5, START = 10000;
+var STYLE_NAME = { t:"省钱", b:"正常", x:"上头" };
+
+/* ================= 种子随机数 ================= */
+function hashStr(str) {
+  var h = 1779033703 ^ str.length;
+  for (var i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^= h >>> 16) >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// 整局题目与事件在开局时一次性生成，不受玩家选择影响
+function makePlan(seed) {
+  var rng = mulberry32(hashStr("100yuan|" + seed));
+  var idx = SCENES.map(function (_, i) { return i; });
+  for (var i = idx.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1)), tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+  }
+  var days = [];
+  for (var d = 0; d < DAYS; d++) {
+    var pool = rng() < 0.5 ? EVENTS_GOOD : EVENTS_BAD;
+    days.push({ scene: idx[d], good: pool === EVENTS_GOOD, event: Math.floor(rng() * pool.length) });
+  }
+  return days;
+}
+
+var SEED_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+function todaySeed() {
+  var d = new Date();
+  return "" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+}
+function randomSeed() {
+  var s = "";
+  for (var i = 0; i < 5; i++) s += SEED_CHARS.charAt(Math.floor(Math.random() * SEED_CHARS.length));
+  return s;
+}
+function cleanSeed(s) {
+  s = String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 12);
+  return s || null;
+}
+function urlSeed() {
+  var m = /[?&]seed=([^&#]*)/.exec(location.search);
+  return m ? cleanSeed(decodeURIComponent(m[1])) : null;
+}
+
+/* ================= 格式化 ================= */
+function money(c) {
+  var v = Math.abs(c);
+  var s = v % 100 === 0 ? String(v / 100) : (v / 100).toFixed(2).replace(/0$/, "");
+  return (c < 0 ? "-" : "") + s;
+}
+function signed(c) { return c > 0 ? "+¥" + money(c) : c < 0 ? "-¥" + money(-c) : "¥0"; }
+
+/* ================= 音效 ================= */
+var Sound = (function () {
+  var ctx = null, master = null, sfx = null, bgm = null, noiseBuf = null;
+  var muted = false, timer = null, step = 0, nextTime = 0;
+  try { muted = localStorage.getItem("100yuan_muted") === "1"; } catch (e) {}
+
+  function unlock() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { ctx = new AC(); } catch (e) { return; }
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+      sfx = ctx.createGain(); sfx.gain.value = 0.5; sfx.connect(master);
+      bgm = ctx.createGain(); bgm.gain.value = 0.16; bgm.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
+      var ch = noiseBuf.getChannelData(0);
+      for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    if (!muted) startBgm();
+  }
+
+  function tone(freq, t, dur, type, vol, dest, slideTo) {
+    if (!ctx) return;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || sfx);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(t, dur, vol, hp) {
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = hp || 7000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(bgm);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  function ok() { return ctx && !muted; }
+
+  var fx = {
+    click: function () { if (!ok()) return; var t = ctx.currentTime; tone(880, t, 0.06, "square", 0.12); tone(1320, t + 0.03, 0.05, "sine", 0.1); },
+    spend: function () { if (!ok()) return; var t = ctx.currentTime;
+      tone(1500, t, 0.05, "square", 0.12); tone(1900, t + 0.05, 0.08, "square", 0.12);
+      tone(520, t + 0.13, 0.22, "triangle", 0.22, null, 260); },
+    bonus: function () { if (!ok()) return; var t = ctx.currentTime;
+      [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, t + i * 0.06, 0.18, "triangle", 0.2); }); },
+    oops: function () { if (!ok()) return; var t = ctx.currentTime;
+      tone(392, t, 0.16, "sawtooth", 0.1); tone(311, t + 0.15, 0.28, "sawtooth", 0.1); },
+    alarm: function () { if (!ok()) return; var t = ctx.currentTime;
+      for (var i = 0; i < 4; i++) { tone(880, t + i * 0.22, 0.11, "sawtooth", 0.14); tone(587, t + i * 0.22 + 0.11, 0.11, "sawtooth", 0.14); }
+      tone(300, t + 0.9, 0.7, "sawtooth", 0.14, null, 80); },
+    win: function () { if (!ok()) return; var t = ctx.currentTime;
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.2, "square", 0.12); });
+      [1047, 1319, 1568].forEach(function (f) { tone(f, t + 0.5, 0.7, "triangle", 0.14); }); }
+  };
+
+  // 116 BPM 十六分音符步进：C - Am - F - G
+  var CHORDS = [[130.8, 523.3, 659.3, 784], [110, 440, 523.3, 659.3], [87.3, 349.2, 440, 523.3], [98, 392, 493.9, 587.3]];
+  var STEP = 60 / 116 / 4;
+  function schedule() {
+    while (nextTime < ctx.currentTime + 0.12) {
+      var bar = Math.floor(step / 16) % 4, s = step % 16, ch = CHORDS[bar], t = nextTime;
+      if (s === 0 || s === 8 || s === 10) tone(120, t, 0.16, "sine", 0.5, bgm, 45);
+      if (s % 2 === 0) noise(t, s % 4 === 2 ? 0.07 : 0.03, s % 4 === 2 ? 0.22 : 0.1);
+      if (s === 4 || s === 12) noise(t, 0.12, 0.25, 1800);
+      if (s % 4 === 0) tone(ch[0], t, STEP * 3, "triangle", 0.35, bgm);
+      if (s % 2 === 1 || s === 6) tone(ch[1 + (s >> 1) % 3] * (s > 8 ? 2 : 1), t, 0.09, "square", 0.045, bgm);
+      nextTime += STEP; step++;
+    }
+  }
+  function startBgm() {
+    if (!ctx || timer) return;
+    nextTime = ctx.currentTime + 0.05;
+    timer = setInterval(schedule, 30);
+  }
+  function stopBgm() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function setMuted(m) {
+    muted = m;
+    try { localStorage.setItem("100yuan_muted", m ? "1" : "0"); } catch (e) {}
+    if (ctx) {
+      master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.03);
+      if (m) stopBgm(); else startBgm();
+    }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!ctx) return;
+    if (document.hidden) { stopBgm(); ctx.suspend(); }
+    else { ctx.resume(); if (!muted) startBgm(); }
+  });
+
+  return { unlock: unlock, fx: fx, isMuted: function () { return muted; }, setMuted: setMuted };
+})();
+
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+/* ================= 状态 ================= */
+var $ = function (id) { return document.getElementById(id); };
+var state = null, shown = START, rollRaf = 0, autoTimer = 0;
+
+function newGame(seed) {
+  state = { seed: seed, plan: makePlan(seed), day: 0, money: START, log: [], over: false, busy: false };
+  shown = START;
+  clearTimeout(autoTimer);
+  $("mask").classList.remove("show");
+  $("result").classList.remove("show");
+  $("seedCode").textContent = seed;
+  setAmount(START, true);
+  renderDay();
+}
+
+function setAmount(target, instant) {
+  cancelAnimationFrame(rollRaf);
+  var from = shown, t0 = performance.now(), dur = 650;
+  function frame(now) {
+    var k = instant ? 1 : Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - k, 3);
+    shown = Math.round(from + (target - from) * e);
+    $("amountNum").textContent = money(Math.max(0, shown));
+    if (k < 1) rollRaf = requestAnimationFrame(frame);
+  }
+  if (instant) frame(t0); else rollRaf = requestAnimationFrame(frame);
+  var pct = Math.max(0, Math.min(100, target / START * 100));
+  var fill = $("barFill");
+  fill.style.width = pct + "%";
+  fill.className = "bar-fill" + (target <= 2000 ? " low" : target <= 5000 ? " mid" : "");
+}
+
+function flashAmount(delta) {
+  var el = $("amount");
+  el.classList.remove("up", "down");
+  void el.offsetWidth;
+  if (delta) el.classList.add(delta < 0 ? "down" : "up");
+  if (!delta) return;
+  var f = document.createElement("div");
+  f.className = "float " + (delta < 0 ? "neg" : "pos");
+  f.textContent = signed(delta);
+  $("wallet").appendChild(f);
+  setTimeout(function () { f.remove(); }, 1300);
+}
+
+function renderDays() {
+  var box = $("days");
+  box.innerHTML = "";
+  for (var i = 0; i < DAYS; i++) {
+    var sp = document.createElement("span");
+    sp.textContent = "D" + (i + 1);
+    if (i < state.day) sp.className = "done";
+    if (i === state.day) sp.className = state.over && state.money <= 0 ? "dead" : "on";
+    box.appendChild(sp);
+  }
+  $("dayPill").textContent = "第 " + Math.min(state.day + 1, DAYS) + "/" + DAYS + " 天";
+}
+
+function renderDay() {
+  renderDays();
+  var sc = SCENES[state.plan[state.day].scene];
+  var el = $("scene");
+  el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+  el.innerHTML =
+    '<div class="scene-head"><div class="scene-emoji">' + sc.e + '</div><div>' +
+      '<div class="scene-tag">DAY ' + (state.day + 1) + ' · ' + sc.tag + '</div>' +
+      '<div class="scene-q"></div></div></div>' +
+    '<div class="scene-sub"></div><div class="opts"></div>';
+  el.querySelector(".scene-q").textContent = sc.q;
+  el.querySelector(".scene-sub").textContent = sc.sub;
+  var opts = el.querySelector(".opts");
+  sc.o.forEach(function (op, i) {
+    var b = document.createElement("button");
+    b.className = "opt"; b.dataset.s = op.s; b.dataset.i = i;
+    b.innerHTML =
+      '<div class="opt-ico">' + op.e + '</div>' +
+      '<div class="opt-main"><div class="opt-name"></div><span class="opt-style">' + STYLE_NAME[op.s] + '</span>' +
+        (op.p >= state.money ? '<span class="opt-warn">⚠️ 会花光</span>' : '') + '</div>' +
+      '<div class="opt-price' + (op.p ? '' : ' free') + '">' + (op.p ? '¥' + money(op.p) : '免费') + '</div>';
+    b.querySelector(".opt-name").textContent = op.n;
+    b.addEventListener("click", function () { choose(i, b); });
+    opts.appendChild(b);
+  });
+}
+
+function resolveEvent(dayPlan, style) {
+  var ev = (dayPlan.good ? EVENTS_GOOD : EVENTS_BAD)[dayPlan.event];
+  var o = (ev.by && ev.by[style]) || {};
+  return { e: ev.e, t: ev.t, d: o.d || ev.d, a: o.a !== undefined ? o.a : ev.a };
+}
+
+function choose(i, btn) {
+  if (state.busy || state.over) return;
+  state.busy = true;
+  var dp = state.plan[state.day], sc = SCENES[dp.scene], op = sc.o[i];
+  var btns = $("scene").querySelectorAll(".opt");
+  for (var k = 0; k < btns.length; k++) btns[k].disabled = true;
+  btn.classList.add("picked");
+  Sound.fx.click();
+
+  var before = state.money;
+  state.money -= op.p;
+  if (op.p > 0) { Sound.fx.spend(); buzz(25); } else { Sound.fx.bonus(); buzz(10); }
+  flashAmount(-op.p);
+  setAmount(state.money);
+
+  var ev = resolveEvent(dp, op.s);
+  var entry = { day: state.day, scene: sc, opt: op, ev: ev, before: before };
+
+  setTimeout(function () {
+    state.money += ev.a;
+    entry.after = state.money;
+    state.log.push(entry);
+    if (ev.a > 0) { Sound.fx.bonus(); buzz([15, 40, 15]); }
+    else if (ev.a < 0) { Sound.fx.oops(); buzz(40); }
+    flashAmount(ev.a);
+    setAmount(state.money);
+    var dead = state.money <= 0, last = state.day === DAYS - 1;
+    if (dead) { state.over = true; renderDays(); Sound.fx.alarm(); buzz([80, 60, 80, 60, 200]); }
+    showSheet(entry, dead, last);
+  }, 420);
+}
+
+function showSheet(en, dead, last) {
+  var sh = $("sheet"), evCls = en.ev.a > 0 ? "good" : en.ev.a < 0 ? "bad" : "";
+  var amtCls = function (c) { return c > 0 ? "pos-t" : c < 0 ? "neg-t" : "zero-t"; };
+  sh.innerHTML =
+    '<div class="sheet-title">DAY ' + (en.day + 1) + ' 结算</div>' +
+    '<div class="line"><div class="ico">' + en.opt.e + '</div><div class="txt">' +
+      '<div class="t1" data-k="on"></div><div class="t2" data-k="or"></div></div>' +
+      '<div class="amt ' + amtCls(-en.opt.p) + '">' + signed(-en.opt.p) + '</div></div>' +
+    '<div class="line event ' + evCls + '"><div class="ico">' + en.ev.e + '</div><div class="txt">' +
+      '<span class="ev-label">🎲 随机事件</span><div class="t1" data-k="et"></div><div class="t2" data-k="ed"></div></div>' +
+      '<div class="amt ' + amtCls(en.ev.a) + '">' + signed(en.ev.a) + '</div></div>' +
+    '<div class="sheet-balance"><span>' + (dead ? '💸 余额归零，当场破产！' : '今日结余') + '</span><b>¥' + money(Math.max(0, en.after)) + '</b></div>' +
+    '<button class="big-btn' + (dead ? ' dark' : '') + '" id="nextBtn">' +
+      (dead ? '查看破产战绩 →' : last ? '🎉 撑过 5 天！查看战绩 →' : '下一天 →') +
+      '<i class="auto" id="autoBar"></i></button>';
+  sh.querySelector('[data-k="on"]').textContent = "你选了：" + en.opt.n;
+  sh.querySelector('[data-k="or"]').textContent = en.opt.r;
+  sh.querySelector('[data-k="et"]').textContent = en.ev.t;
+  sh.querySelector('[data-k="ed"]').textContent = en.ev.d;
+  $("mask").classList.add("show");
+  $("nextBtn").addEventListener("click", advance);
+  if (!dead && !last) {
+    var bar = $("autoBar");
+    bar.style.animationDuration = "4.5s";
+    bar.classList.add("run");
+    autoTimer = setTimeout(advance, 4500);
+  }
+}
+
+function advance() {
+  clearTimeout(autoTimer);
+  if (!state.busy) return;
+  Sound.fx.click();
+  $("mask").classList.remove("show");
+  if (state.over || state.day === DAYS - 1) { state.over = true; showResult(); return; }
+  state.day++;
+  state.busy = false;
+  renderDay();
+}
+
+/* ================= 结算 ================= */
+function judge() {
+  var c = { t: 0, b: 0, x: 0 }, evNet = 0;
+  state.log.forEach(function (l) { c[l.opt.s]++; evNet += l.ev.a; });
+  var m = state.money, dead = m <= 0;
+  if (dead) return state.log.length <= 2 ? PERSONAS.flash : PERSONAS.moon;
+  if (m < 1500) return PERSONAS.rope;
+  if (evNet >= 3000) return PERSONAS.lucky;
+  if (c.x >= 2) return PERSONAS.enjoy;
+  if (c.t >= 4 && m >= 8000) return PERSONAS.rooster;
+  if (c.t >= 3) return PERSONAS.master;
+  return PERSONAS.zen;
+}
+
+function badgeSvg(emoji, win) {
+  var a = win ? "#fff36b" : "#ff8a5c", b = win ? "#ffb020" : "#ff4d6d";
+  var rays = "";
+  for (var i = 0; i < 12; i++) {
+    rays += '<rect x="46" y="2" width="4" height="14" rx="2" fill="rgba(255,255,255,.55)" transform="rotate(' + (i * 30) + ' 48 48)"/>';
+  }
+  return '<svg class="badge" viewBox="0 0 96 96" aria-hidden="true">' +
+    '<defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs>' +
+    rays + '<circle cx="48" cy="48" r="32" fill="url(#bg1)" stroke="#fff" stroke-width="4"/>' +
+    '<text x="48" y="50" font-size="34" text-anchor="middle" dominant-baseline="middle">' + emoji + '</text></svg>';
+}
+
+function shareUrl() {
+  return location.href.split(/[?#]/)[0] + "?seed=" + encodeURIComponent(state.seed);
+}
+
+function showResult() {
+  var p = judge(), dead = state.money <= 0;
+  state.persona = p;
+  var daysText = dead ? "第 " + state.log.length + " 天阵亡" : "撑过 " + DAYS + "/" + DAYS + " 天";
+  var rows = "";
+  for (var i = 0; i < DAYS; i++) {
+    var l = state.log[i];
+    if (!l) { rows += '<div class="trow skip"><span class="d">D' + (i + 1) + '</span><span class="c">💀 没能活到这一天</span></div>'; continue; }
+    var delta = l.after - l.before;
+    rows += '<div class="trow"><span class="d">D' + (i + 1) + '</span>' +
+      '<span class="c">' + l.opt.e + ' ' + esc(l.opt.n) + ' ' + signed(-l.opt.p) + ' · ' + l.ev.e + ' ' + signed(l.ev.a) + '</span>' +
+      '<span class="m ' + (delta < 0 ? 'neg-t' : delta > 0 ? 'pos-t' : 'zero-t') + '">' + signed(delta) + '</span>' +
+      '<span class="bal">¥' + money(Math.max(0, l.after)) + '</span></div>';
+  }
+  $("resultInner").innerHTML =
+    '<div class="card" id="card">' +
+      '<div class="card-top' + (dead ? '' : ' win') + '">' +
+        '<div class="card-brand">100块撑几天？· 战绩卡</div>' +
+        badgeSvg(p.e, !dead) +
+        '<div class="persona">' + p.n + '</div><div class="quip">「' + p.q + '」</div>' +
+      '</div>' +
+      '<div class="stats">' +
+        '<div class="stat"><div class="k">撑过天数</div><div class="v ' + (dead ? 'dead' : 'alive') + '" id="resDays">' + daysText + '</div></div>' +
+        '<div class="stat"><div class="k">剩余金额</div><div class="v" id="resMoney">¥' + money(Math.max(0, state.money)) + '</div></div>' +
+      '</div>' +
+      '<div class="trail"><div class="trail-title">📒 5 天收支轨迹</div>' + rows + '</div>' +
+      '<div class="card-seed"><div class="sk">🎯 挑战种子<b id="resSeed">' + esc(state.seed) + '</b></div><span>同种子题目与事件完全一致<br>公平比拼，看谁剩得多</span></div>' +
+    '</div>' +
+    '<div class="actions">' +
+      '<button class="big-btn btn-white" id="copyBtn">📋 复制挑战战绩（含同种子链接）</button>' +
+      '<div class="row">' +
+        '<button class="big-btn" id="againBtn">🔁 同种子再战</button>' +
+        '<button class="big-btn dark" id="newSeedBtn">🎲 换新种子重玩</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="result-foot">截图发评论区，晒出你的省钱人格 · <a href="index.html">回小站看更多游戏</a></div>';
+  $("result").scrollTop = 0;
+  $("result").classList.add("show");
+  $("copyBtn").addEventListener("click", copyResult);
+  $("againBtn").addEventListener("click", function () { Sound.fx.click(); newGame(state.seed); });
+  $("newSeedBtn").addEventListener("click", function () { Sound.fx.click(); startNewSeed(); });
+  if (dead) { buzz(200); } else { Sound.fx.win(); buzz([30, 50, 30, 50, 60]); }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+}
+
+function resultText() {
+  var dead = state.money <= 0;
+  var lines = [
+    "【100块撑几天？】",
+    (dead ? "我第 " + state.log.length + " 天就阵亡了💀" : "我撑过了 5/5 天🎉") + "，剩余 ¥" + money(Math.max(0, state.money)),
+    "省钱人格：" + state.persona.e + state.persona.n + "——" + state.persona.q,
+    "轨迹：" + state.log.map(function (l) { return "D" + (l.day + 1) + " " + l.opt.n + signed(-l.opt.p) + "/" + l.ev.t + signed(l.ev.a); }).join("；"),
+    "同种子 " + state.seed + " 公平比拼，题目和随机事件完全一样，来比比谁剩得多👉 " + shareUrl()
+  ];
+  return lines.join("\n");
+}
+
+function copyResult() {
+  Sound.fx.click();
+  var text = resultText();
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    toast(ok ? "已复制战绩和挑战链接，快去发给好友！" : "复制失败，请截图分享种子 " + state.seed);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function () { toast("已复制战绩和挑战链接，快去发给好友！"); }, fallback);
+  } else fallback();
+}
+
+var toastTimer = 0;
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+}
+
+function startNewSeed() {
+  var s = randomSeed();
+  try { history.replaceState(null, "", location.pathname + "?seed=" + s); } catch (e) {}
+  newGame(s);
+  toast("新种子 " + s + "，发给好友一起挑战！");
+}
+
+/* ================= 声音开关 ================= */
+var ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+var ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function renderSound() {
+  var m = Sound.isMuted(), b = $("soundBtn");
+  b.innerHTML = m ? ICON_OFF : ICON_ON;
+  b.classList.toggle("off", m);
+  b.setAttribute("aria-pressed", m ? "false" : "true");
+}
+$("soundBtn").addEventListener("click", function () {
+  Sound.setMuted(!Sound.isMuted());
+  renderSound();
+  Sound.fx.click();
+  toast(Sound.isMuted() ? "已静音" : "声音已开启 🎵");
+});
+document.addEventListener("pointerdown", Sound.unlock, true);
+document.addEventListener("keydown", Sound.unlock, true);
+
+$("seedNew").addEventListener("click", function () {
+  if (state.busy && !state.over) return;
+  Sound.fx.click();
+  startNewSeed();
+});
+
+renderSound();
+newGame(urlSeed() || todaySeed());
+</script>
+</body>
+</html>

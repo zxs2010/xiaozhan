@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ff6a5c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💸%3C/text%3E%3C/svg%3E">
-<title>100块，你能撑到第几天？</title>
+<title>100块撑几天？</title>
 <meta name="description" content="100 块撑 5 天，每天一道消费抉择加一次随机事件，同种子和好友公平比拼。">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -31,7 +31,7 @@
   }
 
   /* ===== 顶栏 ===== */
-  .topbar { display:flex; align-items:center; gap:8px; height:40px; }
+  .topbar { display:flex; align-items:center; gap:8px; height:36px; }
   .back, .sound {
     flex:0 0 auto; height:34px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:rgba(255,255,255,.26); color:#fff; font-size:13px; font-weight:800; text-decoration:none;
@@ -41,11 +41,18 @@
   .sound { width:40px; }
   .sound svg { width:20px; height:20px; }
   .sound.off { background:rgba(42,26,18,.28); }
-  .topbar h1 {
-    flex:1 1 auto; min-width:0; text-align:center; color:#fff; font-size:17px; font-weight:900; letter-spacing:.5px;
-    text-shadow:0 2px 0 rgba(180,50,40,.35); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  .tagline {
+    flex:1 1 auto; min-width:0; text-align:center; color:rgba(255,255,255,.95); font-size:13px; font-weight:800;
+    letter-spacing:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  .topbar h1 b { color:#fff36b; }
+  .hero {
+    text-align:center; color:#fff; font-size:46px; font-weight:900; line-height:1.1; letter-spacing:1px;
+    white-space:nowrap; margin:-2px 0 2px;
+    text-shadow:0 3px 0 #d8394f, 0 6px 0 rgba(150,30,40,.35), 0 10px 24px rgba(120,20,20,.3);
+    animation:heroIn .5s cubic-bezier(.2,.9,.3,1.4);
+  }
+  .hero b { color:#fff36b; }
+  @keyframes heroIn { from { opacity:0; transform:scale(.8) rotate(-3deg); } to { opacity:1; transform:none; } }
 
   /* ===== 余额卡 ===== */
   .wallet {
@@ -60,7 +67,7 @@
   }
   .amount {
     display:flex; align-items:baseline; gap:2px; margin-top:2px; line-height:1;
-    font-size:50px; font-weight:900; color:#2a1a12; font-variant-numeric:tabular-nums; letter-spacing:-1px;
+    font-size:40px; font-weight:900; color:#2a1a12; font-variant-numeric:tabular-nums; letter-spacing:-1px;
     transition:color .25s ease;
   }
   .amount small { font-size:26px; font-weight:900; margin-right:2px; }
@@ -243,7 +250,8 @@
   .toast.show { opacity:1; }
 
   @media (max-height:700px) {
-    .amount { font-size:44px; }
+    .amount { font-size:36px; }
+    .hero { font-size:42px; }
     .scene-q { font-size:19px; }
     .opt { min-height:56px; }
   }
@@ -253,9 +261,10 @@
 <div class="app" id="app">
   <div class="topbar">
     <a class="back" href="index.html">‹ 小站</a>
-    <h1><b>100块</b>，你能撑到第几天？</h1>
+    <div class="tagline">你能撑到第几天？</div>
     <button class="sound" id="soundBtn" aria-label="声音开关"></button>
   </div>
+  <h1 class="hero"><b>100块</b>撑几天？</h1>
 
   <section class="wallet" id="wallet">
     <div class="wallet-row">
@@ -764,7 +773,7 @@ function showResult() {
   $("resultInner").innerHTML =
     '<div class="card" id="card">' +
       '<div class="card-top' + (dead ? '' : ' win') + '">' +
-        '<div class="card-brand">100块，你能撑到第几天？· 战绩卡</div>' +
+        '<div class="card-brand">100块撑几天？· 战绩卡</div>' +
         badgeSvg(p.e, !dead) +
         '<div class="persona">' + p.n + '</div><div class="quip">「' + p.q + '」</div>' +
       '</div>' +
@@ -798,7 +807,7 @@ function esc(s) {
 function resultText() {
   var dead = state.money <= 0;
   var lines = [
-    "【100块，你能撑到第几天？】",
+    "【100块撑几天？】",
     (dead ? "我第 " + state.log.length + " 天就阵亡了💀" : "我撑过了 5/5 天🎉") + "，剩余 ¥" + money(Math.max(0, state.money)),
     "省钱人格：" + state.persona.e + state.persona.n + "——" + state.persona.q,
     "轨迹：" + state.log.map(function (l) { return "D" + (l.day + 1) + " " + l.opt.n + signed(-l.opt.p) + "/" + l.ev.t + signed(l.ev.a); }).join("；"),
